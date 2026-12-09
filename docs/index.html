@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FlipX: a flip screen for Fujifilm X cameras, from an Android phone</title>
+<meta name="description" content="FlipX is a free Android app that turns an old phone in your camera's hot shoe into a flip screen for Fujifilm X cameras: live view, shutter, tap focus and settings over Wi-Fi. Open source, no ads.">
+<link rel="canonical" href="https://hertn.github.io/flipx/">
+<meta name="theme-color" content="#141012">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FlipX">
+<meta property="og:title" content="FlipX: a flip screen for Fujifilm X cameras">
+<meta property="og:description" content="Put an old Android phone in the hot shoe and see yourself while you shoot. Free and open source.">
+<meta property="og:url" content="https://hertn.github.io/flipx/">
+<meta property="og:image" content="https://hertn.github.io/flipx/icon.png">
+<meta property="og:image:alt" content="FlipX icon: a camera with a phone in its hot shoe">
+<meta name="twitter:card" content="summary">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "FlipX",
+  "description": "A free Android app that shows a Fujifilm X camera's live view on a phone in the hot shoe, with shutter, tap focus and settings over Wi-Fi.",
+  "url": "https://hertn.github.io/flipx/",
+  "applicationCategory": "PhotographyApplication",
+  "operatingSystem": "Android 9 or later",
+  "downloadUrl": "https://github.com/hertn/flipx/releases/latest",
+  "image": "https://hertn.github.io/flipx/icon.png",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "author": { "@type": "Person", "name": "hertn", "url": "https://github.com/hertn" },
+  "sameAs": ["https://github.com/hertn/flipx"]
+}
+</script>
+
+<style>
+:root{
+  --bg:#141012; --surface:#1e181b; --surface-2:#2a2226; --line:#3a2f34;
+  --text:#f1f1f8; --text-2:#adadc4; --text-3:#80809a;
+  --accent:#e0335e; --accent-2:#ffb08a; --on-accent:#fff; --r:14px;
+  --btn:#e0335e; --fill:rgba(120,120,128,.24); --fill-2:rgba(120,120,128,.36);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header.hero{text-align:center;padding-top:72px;padding-bottom:40px}
+.hero img.icon{width:96px;height:96px;border-radius:22px}
+h1{font-size:clamp(2.2rem,6vw,3.4rem);line-height:1.08;margin:18px 0 8px;letter-spacing:-.02em}
+h1 span{color:var(--accent-2)}
+.tag{color:var(--text-2);margin:0 0 18px;font-size:1.2rem}
+.lede{max-width:640px;margin:0 auto 28px;font-size:1.1rem}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;text-decoration:none;font-weight:600;font-size:1rem;background:var(--fill);color:var(--text);transition:transform .12s,opacity .12s,background-color .12s}
+.btn:hover{background:var(--fill-2)}
+.btn.primary{background:var(--btn);color:#fff}
+.btn.primary:hover{opacity:.9}
+.btn:active{transform:scale(.97);opacity:.8}
+.btn:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}}
+.note{color:var(--text-3);font-size:.9rem;margin-top:14px}
+figure{margin:0}
+.shot img{width:100%;height:auto;display:block;border-radius:var(--r);border:1px solid var(--line)}
+figcaption{color:var(--text-2);font-size:.9rem;margin-top:8px}
+section{padding-top:56px;padding-bottom:56px;border-top:1px solid var(--line)}
+h2{font-size:1.8rem;margin:0 0 20px;letter-spacing:-.01em}
+h3{font-size:1.05rem;margin:0 0 6px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.card p{margin:0;color:var(--text-2)}
+.shots2{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+ol.steps{padding-left:1.2em}
+ol.steps li{margin-bottom:10px}
+code{background:var(--surface-2);padding:2px 6px;border-radius:6px;font-size:.9em}
+footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--text-3);font-size:.9rem;text-align:center}
+
+.hub{padding-top:16px}
+.hub a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--fill);text-decoration:none;font-weight:600;font-size:.95rem;color:var(--text-2)}
+.hub a:hover{background:var(--fill-2);color:var(--text)}
+.hub a:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+header.hero{padding-top:40px}
+.feat{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.feat .card{display:flex;flex-direction:column;gap:6px}
+.ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent-2);margin-bottom:6px}
+.ic svg{width:22px;height:22px}
+
+
+section.wrap{padding-top:56px;padding-bottom:56px}   /* .wrap's side padding would otherwise cancel the section spacing */
+@media (max-width:600px){section.wrap{padding-top:40px;padding-bottom:40px}}
+
+</style>
+</head>
+<body>
+<nav class="hub wrap" aria-label="More by hertn"><a href="https://hertn.github.io/"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg> All projects by hertn</a></nav>
+<main>
+  <header class="hero wrap">
+    <img class="icon" src="icon.png" width="96" height="96" alt="FlipX icon">
+    <h1>Flip<span>X</span></h1>
+    <p class="tag">A flip screen for Fujifilm X cameras that don't have one.</p>
+    <p class="lede">Put an old <strong>Android phone</strong> in your camera's hot shoe, facing you, and see the <strong>live view</strong> while you shoot. No HDMI dongle or cable: FlipX talks to the camera over Bluetooth and Wi-Fi.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/hertn/flipx/releases/latest" target="_blank" rel="noopener">Download for Android</a>
+      <a class="btn" href="https://github.com/hertn/flipx" target="_blank" rel="noopener">View on GitHub</a>
+    </div>
+    <p class="note">Free and open source (MIT), no ads. Android 9 or later. Tested with the X-T3.</p>
+  </header>
+  <section class="wrap" aria-labelledby="features">
+    <h2 id="features">Features</h2>
+    <div class="feat">
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></div><h3>Live view, full screen</h3><p>The camera's live view fills the phone in landscape, framed like the camera's own screen, so you can see yourself while you shoot.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></div><h3>Shutter and self-timer</h3><p>A big shutter button, plus a 3 or 10 second self-timer. Volume keys and Bluetooth selfie remotes take the picture too.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="9" y="9" width="6" height="6"/></svg></div><h3>Tap to focus</h3><p>Tap the picture and the camera focuses there.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></div><h3>Settings from the phone</h3><p>Aperture, ISO, exposure compensation, white balance and film simulation, each in a picker with full names.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div><h3>Your photos</h3><p>Open the photos on the camera's card right in the app.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div><h3>Updates in the app</h3><p>The menu shows the version and build, and installs new versions from GitHub.</p></div>
+    </div>
+  </section>
+  <section class="wrap" aria-labelledby="install">
+    <h2 id="install">Install</h2>
+    <ol class="steps">
+      <li>On the phone, download <a href="https://github.com/hertn/flipx/releases/latest" target="_blank" rel="noopener">the latest FlipX APK</a> and open it. Allow your browser to install apps when Android asks.</li>
+      <li>On the camera, turn on Bluetooth pairing: Network/USB setting → Bluetooth Settings → Pairing Registration.</li>
+      <li>Open FlipX, pick the camera, and tap <strong>Connect</strong> when Android asks to join the camera's Wi-Fi.</li>
+    </ol>
+    <p>Built and tested with a Fujifilm X-T3. Other X cameras that work with Fujifilm's remote app may work too. In M mode the camera doesn't share exposure compensation, so set shutter speed or aperture to A to change it from the phone. If Fujifilm's own app is on the same phone, close it first.</p>
+  </section>
+  <section class="wrap" aria-labelledby="support">
+    <h2 id="support">Support</h2>
+    <p>FlipX is free, with no ads and no tracking. If you enjoy it, you can <a href="https://ko-fi.com/hertn" target="_blank" rel="noopener">buy me a coffee on Ko-fi</a>.</p>
+  </section>
+</main>
+<footer class="wrap">
+  Made by <a href="https://github.com/hertn" target="_blank" rel="noopener">hertn</a> with Claude. <a href="https://hertn.github.io/" target="_blank" rel="noopener">More projects</a>. Fujifilm is a trademark of FUJIFILM Corporation; FlipX is not affiliated with Fujifilm.
+</footer>
+</body>
+</html>

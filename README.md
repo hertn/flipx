@@ -5,6 +5,7 @@
 <p align="center"><b>A flip screen for Fujifilm X cameras that don't have one: put an old Android phone in the hot shoe and see yourself while you shoot.</b></p>
 
 <p align="center">
+  <a href="https://hertn.github.io/flipx/"><img src="https://img.shields.io/badge/website-open-2ea44f?style=flat&amp;labelColor=15181e" alt="Website"></a>
   <a href="https://github.com/hertn/flipx/releases/latest"><img src="https://img.shields.io/github/v/release/hertn/flipx?style=flat&amp;labelColor=15181e" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Android-9%2B-3ddc84?style=flat&amp;labelColor=15181e" alt="Android 9 or later">
   <a href="https://github.com/hertn/flipx/blob/main/LICENSE"><img src="https://img.shields.io/github/license/hertn/flipx?style=flat&amp;labelColor=15181e&amp;color=blue" alt="License"></a>
