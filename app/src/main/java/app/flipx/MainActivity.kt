@@ -1018,10 +1018,7 @@ class MainActivity : Activity() {
                 // shortcut: fixed 3:2 bars, revisit if shooting 16:9 or 1:1
                 val h = raw.width * 2 / 3
                 val bmp = if (h < raw.height) Bitmap.createBitmap(raw, 0, (raw.height - h) / 2, raw.width, h) else raw
-                if (n++ == 0) {
-                    log("first frame ${bmp.width}x${bmp.height}")
-                    runCatching { java.io.File(getExternalFilesDir(null), "frame.jpg").writeBytes(jpeg) } // to check what the camera sends
-                }
+                if (n++ == 0) log("first frame ${bmp.width}x${bmp.height}")
                 lastFrame = System.currentTimeMillis()
                 snapName?.let { n -> snapName = null; runCatching { File(getExternalFilesDir(null), "$n.jpg").writeBytes(jpeg) } }
                 if (f.shooting) return@frames // keep the last live frame up instead of the photo just taken
