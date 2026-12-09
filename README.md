@@ -8,7 +8,7 @@
   <a href="https://hertn.github.io/flipx/"><img src="https://img.shields.io/badge/website-open-2ea44f?style=flat&amp;labelColor=15181e" alt="Website"></a>
   <a href="https://github.com/hertn/flipx/releases/latest"><img src="https://img.shields.io/github/v/release/hertn/flipx?style=flat&amp;labelColor=15181e" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Android-9%2B-3ddc84?style=flat&amp;labelColor=15181e" alt="Android 9 or later">
-  <a href="https://github.com/hertn/flipx/blob/main/LICENSE"><img src="https://img.shields.io/github/license/hertn/flipx?style=flat&amp;labelColor=15181e&amp;color=blue" alt="License"></a>
+  <a href="https://github.com/hertn/flipx/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat&amp;labelColor=15181e" alt="License: MIT"></a>
   <a href="https://ko-fi.com/hertn"><img src="https://img.shields.io/badge/support-%E2%9D%A4%20Ko--fi-ff5e5b?style=flat&amp;labelColor=15181e&amp;logo=kofi&amp;logoColor=white" alt="Support on Ko-fi"></a>
 </p>
 
