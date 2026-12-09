@@ -1,0 +1,13 @@
+# Changelog
+
+## 1.0.0 (build 2) - 2026-12-09
+
+First public release.
+
+- Live view from a Fujifilm X-T3 over Wi-Fi, full screen in landscape, with the shutter, self-timer (3 s, 10 s) and tap to focus.
+- Change aperture, ISO, exposure compensation, white balance and film simulation from the phone.
+- Browse the photos on the camera's card.
+- Volume keys and Bluetooth selfie remotes fire the shutter.
+- In M mode the exposure row says "M mode" (the camera doesn't share exposure compensation there) instead of a blank, and the app no longer changes it blind.
+- New app icon.
+- Check for updates in the menu, with the version and build number. New versions install from GitHub releases.
