@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 (build 5) - 2026-12-09
+
+- No longer saves a copy of the first live view picture each time it connects.
+
 ## 1.0.2 (build 4) - 2026-12-09
 
 - New app ID (app.flipx). This installs as a new app: uninstall the old one, then pair the camera again.
