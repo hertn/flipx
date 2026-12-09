@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 (build 4) - 2026-12-09
+
+- New app ID (app.flipx). This installs as a new app: uninstall the old one, then pair the camera again.
+
 ## 1.0.1 (build 3) - 2026-12-09
 
 - New name: FlipX (was Selfie Mirror).

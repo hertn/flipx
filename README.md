@@ -52,7 +52,7 @@ Open the project in Android Studio, or run `./gradlew assembleRelease`. No libra
 
 ## Thanks
 
-The Wi-Fi protocol follows [libfuji](https://github.com/petabyt/libfuji) by Daniel Cook (MIT). The Bluetooth start-up sequence follows [openFuji](https://github.com/Renato-Silva/openFuji). Not affiliated with Fujifilm.
+The Wi-Fi protocol follows [libfuji](https://github.com/petabyt/libfuji) by Daniel Cook (MIT, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). The Bluetooth start-up sequence follows [openFuji](https://github.com/Renato-Silva/openFuji). Not affiliated with Fujifilm.
 
 ## Support
 

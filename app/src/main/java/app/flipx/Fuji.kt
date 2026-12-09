@@ -1,4 +1,4 @@
-package app.selfiemirror
+package app.flipx
 
 import android.net.Network
 import java.io.BufferedInputStream

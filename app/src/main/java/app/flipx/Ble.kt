@@ -1,4 +1,4 @@
-package app.selfiemirror
+package app.flipx
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice

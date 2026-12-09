@@ -1,4 +1,4 @@
-package app.selfiemirror
+package app.flipx
 
 import android.Manifest
 import android.app.Activity
@@ -830,7 +830,7 @@ class MainActivity : Activity() {
     /**
      * Debug commands sent over adb while connected, ';'-separated, numbers in hex:
      * read P | set P TYPE V | step OP DIR | call OP [p1 p2] | dump | snap NAME | wait MS
-     *   adb shell am start -n app.selfiemirror/.MainActivity --es dbg "read 5005;set 5005 4 8006;wait 800;snap wb"
+     *   adb shell am start -n app.flipx/.MainActivity --es dbg "read 5005;set 5005 4 8006;wait 800;snap wb"
      */
     // ---- photo viewer: the camera's after-shot previews, kept in files/shots ----
 
@@ -1125,7 +1125,7 @@ private val FILMS = linkedMapOf(
 
 /** Standard third-stop lists for the settings moved with Fuji's step command (the camera clamps to what the lens allows). */
 private const val UPDATE_API = "https://api.github.com/repos/hertn/flipx/releases/latest"
-private const val UPDATE_ACTION = "app.selfiemirror.UPDATE"
+private const val UPDATE_ACTION = "app.flipx.UPDATE"
 
 /** Exposure value when the camera leaves it out of its status list (M mode). */
 private const val NO_EV = Int.MIN_VALUE + 1
