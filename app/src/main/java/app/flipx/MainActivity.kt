@@ -46,8 +46,8 @@ class MainActivity : Activity() {
     companion object {
         private const val PAIR_REQUEST = 7
         private const val CLIENT_NAME = "FlipX"
-        private const val PAIR_TEXT = "Pair with your camera\n\n1. Turn Bluetooth off on your iPhone.\n" +
-            "2. On the camera, start Bluetooth pairing.\n3. Tap here and pick the camera."
+        private const val PAIR_TEXT = "Pair with your camera\n\n1. On the camera, open the Bluetooth settings and choose Pairing Registration.\n" +
+            "2. Tap here and pick the camera.\n\nIf Fujifilm's app is connected to the camera, on this phone or another one, close it first."
         fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
         fun unhex(s: String) = ByteArray(s.length / 2) { s.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
     }
@@ -885,7 +885,7 @@ class MainActivity : Activity() {
         val f = fuji ?: return
         menu.visibility = View.GONE; picked?.let { pick(it) }
         viewer.visibility = View.VISIBLE; viewer.bringToFront()
-        viewerImg.setImageDrawable(null); viewerCount.text = "Opening the camera's photos… (takes about 15 s)"
+        viewerImg.setImageDrawable(null); viewerCount.text = "Opening the camera's photos…"
         cmd.execute {
             val ok = runCatching { cardCount = f.openGallery() }.onFailure { log("gallery failed: $it") }.isSuccess
             ui.post {

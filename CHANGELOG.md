@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4 (build 6) - 2026-12-09
+
+- Clearer pairing steps that work for everyone (no more steps written for one setup).
+- The photo viewer no longer promises a wait time it doesn't keep.
+
 ## 1.0.3 (build 5) - 2026-12-09
 
 - No longer saves a copy of the first live view picture each time it connects.
