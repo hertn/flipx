@@ -45,7 +45,7 @@ import java.util.concurrent.TimeUnit
 class MainActivity : Activity() {
     companion object {
         private const val PAIR_REQUEST = 7
-        private const val CLIENT_NAME = "Selfie Mirror"
+        private const val CLIENT_NAME = "FlipX"
         private const val PAIR_TEXT = "Pair with your camera\n\n1. Turn Bluetooth off on your iPhone.\n" +
             "2. On the camera, start Bluetooth pairing.\n3. Tap here and pick the camera."
         fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
@@ -113,15 +113,8 @@ class MainActivity : Activity() {
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
-    private val recent = ArrayDeque<String>()
-    private lateinit var logView: TextView
-
     private fun log(s: String) {
-        Log.d("SelfieMirror", s)
-        ui.post { // last lines on screen, so a failed step can be read off the phone
-            recent.addLast(s); while (recent.size > 8) recent.removeFirst()
-            logView.text = recent.joinToString("\n")
-        }
+        Log.d("FlipX", s)
         runCatching { logFile.appendText("${stamp.format(Date())} $s\n") }
     }
 
@@ -172,12 +165,6 @@ class MainActivity : Activity() {
             setOnLongClickListener { pair(); true }
         }
         root.addView(status, FrameLayout.LayoutParams(dp(420f), -2, Gravity.CENTER))
-
-        logView = TextView(this).apply {
-            setTextColor(0xFFB0B0B0.toInt()); textSize = 11f; typeface = android.graphics.Typeface.MONOSPACE
-            setPadding(dp(16f), 0, 0, dp(10f))
-        }
-        root.addView(logView, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.BOTTOM))
 
         shutterBtn = View(this).apply {
             background = GradientDrawable().apply {
@@ -551,12 +538,12 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, dp(48f)))
         val pi = packageManager.getPackageInfo(packageName, 0)
         addView(TextView(context).apply {
-            text = "Selfie Mirror ${pi.versionName} (build ${pi.longVersionCode})"
+            text = "FlipX ${pi.versionName} (build ${pi.longVersionCode})"
             setTextColor(0xFF9A9A9A.toInt()); textSize = 12f; gravity = Gravity.CENTER; setPadding(0, dp(12f), 0, 0)
         })
     }
 
-    // ---- app update: newest GitHub release of hertn/selfie-mirror, installed with Android's own installer ----
+    // ---- app update: newest GitHub release of hertn/flipx, installed with Android's own installer ----
 
     private lateinit var updateBtn: TextView
     @Volatile private var updApk: String? = null // download link of a newer release, once found
@@ -581,7 +568,7 @@ class MainActivity : Activity() {
             try {
                 val cn = java.net.URL(UPDATE_API).openConnection() as java.net.HttpURLConnection
                 cn.connectTimeout = 10000; cn.readTimeout = 10000
-                cn.setRequestProperty("Accept", "application/vnd.github+json"); cn.setRequestProperty("User-Agent", "SelfieMirror")
+                cn.setRequestProperty("Accept", "application/vnd.github+json"); cn.setRequestProperty("User-Agent", "FlipX")
                 if (cn.responseCode != 200) throw Exception("GitHub answered ${cn.responseCode}")
                 val o = org.json.JSONObject(cn.inputStream.bufferedReader().use { it.readText() })
                 val tag = o.getString("tag_name")
@@ -592,7 +579,7 @@ class MainActivity : Activity() {
                 if (isNewer(tag, local) && apk != null) {
                     updApk = apk
                     setUpdateText("Install update $tag")
-                    if (silent) ui.post { android.widget.Toast.makeText(this, "Selfie Mirror $tag is out. Open the menu to install it.", android.widget.Toast.LENGTH_LONG).show() }
+                    if (silent) ui.post { android.widget.Toast.makeText(this, "FlipX $tag is out. Open the menu to install it.", android.widget.Toast.LENGTH_LONG).show() }
                 } else if (!silent) setUpdateText("Up to date")
             } catch (e: Exception) {
                 log("update check failed: $e")
@@ -609,7 +596,7 @@ class MainActivity : Activity() {
         Thread {
             try {
                 val cn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-                cn.connectTimeout = 15000; cn.readTimeout = 20000; cn.setRequestProperty("User-Agent", "SelfieMirror")
+                cn.connectTimeout = 15000; cn.readTimeout = 20000; cn.setRequestProperty("User-Agent", "FlipX")
                 if (cn.responseCode != 200) throw Exception("download failed (${cn.responseCode})")
                 val total = cn.contentLength.toLong()
                 val installer = packageManager.packageInstaller
@@ -683,7 +670,6 @@ class MainActivity : Activity() {
     private fun showStatus(text: String?) = ui.post {
         status.text = text
         status.visibility = if (text == null) View.GONE else View.VISIBLE
-        logView.visibility = status.visibility
         rail.visibility = if (text == null) View.VISIBLE else View.GONE
         if (text != null) { picked?.let { pick(it) }; focusBox.visibility = View.GONE }
     }
@@ -711,7 +697,7 @@ class MainActivity : Activity() {
         disconnect()
         if (!hasPerms()) {
             val missing = perms.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-            showStatus("Selfie Mirror needs Bluetooth and location access to find the camera.\n\nTap here.")
+            showStatus("FlipX needs Bluetooth and location access to find the camera.\n\nTap here.")
             if (!askedPerms) { askedPerms = true; requestPermissions(missing.toTypedArray(), 1) }
             return
         }
@@ -1138,7 +1124,7 @@ private val FILMS = linkedMapOf(
 )
 
 /** Standard third-stop lists for the settings moved with Fuji's step command (the camera clamps to what the lens allows). */
-private const val UPDATE_API = "https://api.github.com/repos/hertn/selfie-mirror/releases/latest"
+private const val UPDATE_API = "https://api.github.com/repos/hertn/flipx/releases/latest"
 private const val UPDATE_ACTION = "app.selfiemirror.UPDATE"
 
 /** Exposure value when the camera leaves it out of its status list (M mode). */

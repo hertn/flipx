@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 (build 3) - 2026-12-09
+
+- New name: FlipX (was Selfie Mirror).
+- The debug log no longer shows on screen.
+
 ## 1.0.0 (build 2) - 2026-12-09
 
 First public release.
