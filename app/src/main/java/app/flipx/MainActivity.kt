@@ -64,6 +64,18 @@ class MainActivity : Activity() {
     private val cmd = Executors.newSingleThreadExecutor()
     private val prefs by lazy { getSharedPreferences("p", MODE_PRIVATE) }
     private lateinit var img: ImageView
+    private lateinit var picWrap: FrameLayout // the picture and its focus box
+    private lateinit var rootView: FrameLayout
+    /** Extra turn (degrees, 0 or ±90) for text and controls when the phone is upright; the screen itself stays landscape. */
+    private var turn = 0
+    private var forcedOrientation: Int? = null
+    private val tilt by lazy {
+        object : android.view.OrientationEventListener(this) {
+            override fun onOrientationChanged(o: Int) { if (forcedOrientation == null) onTilt(o) }
+        }
+    }
+    private lateinit var ambient: ImageView
+    private lateinit var side: LinearLayout
     private lateinit var status: TextView
     private lateinit var count: TextView
     private lateinit var flash: View
@@ -93,13 +105,16 @@ class MainActivity : Activity() {
         @Volatile var busy = false
         lateinit var valueView: TextView
         lateinit var row: View
-        fun text() = if (value == NO_EV) "M mode" else if (value == Int.MIN_VALUE || value == -1 && prop != 0xD02A) "–" else fmt(value)
+        fun text() = if (value == NO_EV) "M mode" else if (value == Int.MIN_VALUE || value == -1 && prop != 0xD02A && prop != 0xD240) "–" else fmt(value)
     }
 
     private val settings = listOf(
         Setting("Aperture", 0x5007, 0x902D, { if (it <= 0) "–" else "f/" + trim(it / 100.0) }),
         Setting("ISO", 0xD02A, 0, { if (it == -1 || it and 0x80000000.toInt() != 0) "Auto" else "${it and 0xFFFFFF}" },
             { if (it == -1 || it and 0x80000000.toInt() != 0) "Camera picks, up to ${(it and 0xFFFFFF).takeIf { m -> m in 1..99999 } ?: "its limit"}" else null }),
+        // read-only: the X-T3 doesn't let the phone change shutter speed (XApp can't either)
+        // shortcut: units guessed from logs (0x2710 seen in A mode = 1/100 s), check against the camera if it looks off
+        Setting("Shutter", 0xD240, 0, { val us = it and 0x7FFFFFFF; if (it == -1) "Auto" else if (us <= 0) "–" else shutterText(us / 1e6) }),
         Setting("Exposure", 0x5010, 0x902E, { val ev = Math.round(it.toShort() / 1000.0 * 3) / 3.0; if (ev == 0.0) "±0" else "%+.1f".format(Locale.US, ev) }),
         Setting("WB", 0x5005, 0, { WB[it]?.first ?: Fuji.hex(it) }, { WB[it]?.second }),
         Setting("Film", 0xD001, 0, { FILMS[it]?.first ?: Fuji.hex(it) }, { FILMS[it]?.second }),
@@ -133,18 +148,32 @@ class MainActivity : Activity() {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        rootView = root
 
+        // the live picture, heavily blurred and dimmed, fills the space around it instead of flat black
+        ambient = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setColorFilter(0x9E000000.toInt(), android.graphics.PorterDuff.Mode.SRC_ATOP) }
+        root.addView(ambient, FrameLayout.LayoutParams(-1, -1))
         img = ImageView(this).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER // always the camera's whole frame, never cropped
         }
-        root.addView(img, FrameLayout.LayoutParams(-1, -1))
-        img.setOnTouchListener { _, e -> if (e.action == android.view.MotionEvent.ACTION_UP) tapFocus(e.x, e.y); true }
+        picWrap = FrameLayout(this).apply { addView(img, FrameLayout.LayoutParams(-1, -1)) }
+        root.addView(picWrap, FrameLayout.LayoutParams(-1, -1, Gravity.START or Gravity.CENTER_VERTICAL))
+        // drag the box around (snaps to the camera's grid); the camera focuses where the finger lifts
+        img.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { dragging = false; tapFocus(e.x, e.y, send = false) }
+                android.view.MotionEvent.ACTION_MOVE -> if (dragging) tapFocus(e.x, e.y, send = false)
+                android.view.MotionEvent.ACTION_UP -> if (dragging) tapFocus(e.x, e.y, send = true)
+                android.view.MotionEvent.ACTION_CANCEL -> dragging = false
+            }
+            true
+        }
 
         focusBox = View(this).apply {
             background = GradientDrawable().apply { setStroke(dp(2f), Color.WHITE); setColor(Color.TRANSPARENT) }
             visibility = View.GONE
         }
-        root.addView(focusBox, FrameLayout.LayoutParams(0, 0))
+        picWrap.addView(focusBox, FrameLayout.LayoutParams(0, 0))
         info = TextView(this).apply { setTextColor(0xFF9A9A9A.toInt()); textSize = 12f; setShadowLayer(6f, 0f, 0f, Color.BLACK); visibility = View.GONE } // user doesn't want shots left
         root.addView(info, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.TOP).apply { setMargins(dp(20f), dp(10f), 0, 0) })
 
@@ -186,13 +215,13 @@ class MainActivity : Activity() {
             contentDescription = "Photos on the camera"
             setOnClickListener { openGallery() }
         }
-        val side = LinearLayout(this).apply {
+        side = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
             addView(timerBtn, LinearLayout.LayoutParams(dp(52f), dp(52f)))
             addView(shutterBtn, LinearLayout.LayoutParams(dp(84f), dp(84f)).apply { setMargins(0, dp(40f), 0, dp(40f)) })
             addView(thumb, LinearLayout.LayoutParams(dp(60f), dp(60f)))
         }
-        root.addView(side, FrameLayout.LayoutParams(dp(100f), -2, Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = dp(14f) })
+        root.addView(side, FrameLayout.LayoutParams(dp(100f), -2, Gravity.START or Gravity.CENTER_VERTICAL))
         lastShot()?.let { showThumb(it) }
 
         menu = buildMenu()
@@ -206,18 +235,18 @@ class MainActivity : Activity() {
         rail = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE }
         settings.forEach { st ->
             val label = TextView(this).apply { text = st.name; setTextColor(0xFF9A9A9A.toInt()); textSize = 12f }
-            st.valueView = TextView(this).apply { setTextColor(Color.WHITE); textSize = 16f; maxLines = 2 }
+            st.valueView = TextView(this).apply { setTextColor(Color.WHITE); textSize = 15f; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
             st.row = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(52f)
-                setPadding(dp(12f), dp(6f), dp(8f), dp(6f))
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(46f)
+                setPadding(dp(12f), dp(3f), dp(8f), dp(3f))
                 background = GradientDrawable().apply { cornerRadius = dp(12f).toFloat(); setColor(Color.TRANSPARENT) }
                 contentDescription = st.name
                 addView(label); addView(st.valueView)
-                setOnClickListener { pick(st) }
+                if (st.prop != 0xD240) setOnClickListener { pick(st) } // shutter is read-only: nothing to open
             }
-            rail.addView(st.row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4f) })
+            rail.addView(st.row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(2f) })
         }
-        root.addView(rail, FrameLayout.LayoutParams(dp(132f), -1, Gravity.START).apply { setMargins(dp(8f), dp(36f), 0, dp(8f)) })
+        root.addView(rail, FrameLayout.LayoutParams(RAIL - dp(8f), -1, Gravity.START or Gravity.CENTER_VERTICAL))
 
         // the value picker opens beside the setting: a vertical list, the row in the centre band is applied when it settles
         pickerList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -235,25 +264,101 @@ class MainActivity : Activity() {
             }, FrameLayout.LayoutParams(-1, ROW, Gravity.CENTER_VERTICAL).apply { setMargins(dp(6f), 0, dp(6f), 0) })
             addView(picker, FrameLayout.LayoutParams(-1, -1))
         }
-        root.addView(pickerBox, FrameLayout.LayoutParams(dp(250f), -1, Gravity.START).apply { setMargins(dp(146f), dp(40f), 0, dp(12f)) })
+        root.addView(pickerBox, FrameLayout.LayoutParams(dp(250f), -1, Gravity.START or Gravity.CENTER_VERTICAL))
 
-        // keep the left rail and its picker clear of the phone's camera cutout (left edge in landscape)
-        root.setOnApplyWindowInsetsListener { _, ins ->
-            val cut = ins.displayCutout
-            val l = (cut?.safeInsetLeft ?: 0) + dp(8f); val r = cut?.safeInsetRight ?: 0
-            (rail.layoutParams as FrameLayout.LayoutParams).marginStart = l
-            (pickerBox.layoutParams as FrameLayout.LayoutParams).marginStart = l + dp(138f)
-            (info.layoutParams as FrameLayout.LayoutParams).marginStart = l + dp(12f)
-            (side.layoutParams as FrameLayout.LayoutParams).marginEnd = r + dp(14f)
-            (menu.layoutParams as FrameLayout.LayoutParams).marginEnd = r + dp(122f)
-            root.requestLayout()
-            ins
-        }
+        // Android doesn't re-lay out the app when the phone flips 180°, so measure the cutout on every layout and display change
+        root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeViews(root) }
+        getSystemService(android.hardware.display.DisplayManager::class.java).registerDisplayListener(object : android.hardware.display.DisplayManager.DisplayListener {
+            override fun onDisplayChanged(id: Int) { root.post { placeViews(root) } }
+            override fun onDisplayAdded(id: Int) {}
+            override fun onDisplayRemoved(id: Int) {}
+        }, ui)
         setContentView(root)
         setTimer(prefs.getInt("timer", 0))
     }
 
     private val ROW get() = dp(56f)
+
+    private val RAIL get() = dp(112f)
+
+    /** Rail | full-height 3:2 picture | shutter column, kept clear of the camera cutout on whichever side it is. */
+    private fun placeViews(root: FrameLayout) {
+        val w = root.width; val h = root.height
+        if (w == 0 || h == 0) return
+        var cl = 0; var cr = 0
+        val at = IntArray(2).also { root.getLocationOnScreen(it) }
+        @Suppress("DEPRECATION")
+        val rects = if (Build.VERSION.SDK_INT >= 29) windowManager.defaultDisplay.cutout?.boundingRects?.onEach { it.offset(-at[0], -at[1]) }
+            else root.rootWindowInsets?.displayCutout?.boundingRects
+        rects?.forEach { c ->
+            if (c.right <= 0 || c.left >= w || c.bottom <= 0 || c.top >= h) return@forEach
+            if (c.centerX() < w / 2) cl = maxOf(cl, c.right) else cr = maxOf(cr, w - c.left)
+        }
+        val pw = minOf(h * 3 / 2, w - cl - cr - RAIL - dp(96f)); val ph = pw * 2 / 3
+        // upright, the settings belong at the viewer's top and the buttons at the bottom; turned +90 the viewer's top is the screen's right
+        val swap = turn == 90
+        val sideW = w - cl - cr - RAIL - pw
+        val railX = if (swap) w - cr - RAIL else cl // left edge of the settings strip
+        val picX = if (swap) cl + sideW else cl + RAIL
+        val sideX = if (swap) cl else picX + pw
+        var changed = false
+        // left/right margins, not start/end: start/end set after the first layout are never re-resolved
+        fun set(v: View, width: Int = (v.layoutParams as FrameLayout.LayoutParams).width, height: Int = v.layoutParams.height, left: Int = 0, right: Int = 0) {
+            val p = v.layoutParams as FrameLayout.LayoutParams
+            if (p.width == width && p.height == height && p.leftMargin == left && p.rightMargin == right) return
+            p.width = width; p.height = height; p.leftMargin = left; p.rightMargin = right; p.marginStart = left; p.marginEnd = right
+            v.layoutParams = p; changed = true
+        }
+        val up = turn != 0
+        val areaX = picX + pw / 2 // centre of the picture area
+        // upright: views are laid out at their turned size, then rotated about their centre into place
+        set(picWrap, pw, ph, left = picX)
+        // the box never changes; the phone faces the subject, so turning the rig 90° turns the subject 180° on screen
+        val picTurn = if (up) 180f else 0f
+        if (picWrap.rotation != picTurn) picWrap.animate().rotation(picTurn).setDuration(250).start()
+        val railW = RAIL - dp(8f); val railH = h - dp(16f)
+        if (up) set(rail, railH, railW, left = railX + dp(8f) + railW / 2 - railH / 2) else set(rail, railW, railH, left = railX + dp(8f))
+        if (railUp != up) { railUp = up; arrangeRail(up) }
+        set(info, left = cl + dp(20f))
+        val pk = minOf(dp(320f), pw - dp(24f))
+        if (up) set(pickerBox, minOf(dp(210f), ph - dp(40f)), pk, left = areaX - minOf(dp(210f), ph - dp(40f)) / 2) else set(pickerBox, dp(250f), h - dp(52f), left = picX)
+        set(side, sideW, left = sideX)
+        val mp = menu.layoutParams as FrameLayout.LayoutParams
+        val mg = if (up) Gravity.START or Gravity.CENTER_VERTICAL else Gravity.END or Gravity.TOP
+        if (mp.gravity != mg) { mp.gravity = mg; mp.topMargin = if (up) 0 else dp(40f); changed = true }
+        if (up) set(menu, left = areaX - menu.layoutParams.width / 2) else set(menu, right = w - picX - pw + dp(8f))
+        set(status, if (up) minOf(dp(420f), ph - dp(40f)) else dp(420f))
+        for (v in listOf(rail, pickerBox, menu, status, count, timerBtn, thumb)) if (v.rotation != turn.toFloat()) v.animate().rotation(turn.toFloat()).setDuration(250).start()
+        if (changed) root.requestLayout()
+    }
+
+    private var railUp = false
+
+    /** Landscape: one column of settings. Upright: the rail is a short strip, so two rows of three, one line per value. */
+    private fun arrangeRail(up: Boolean) {
+        rail.removeAllViews()
+        settings.forEach { (it.row.parent as? android.view.ViewGroup)?.removeView(it.row); it.valueView.maxLines = if (up) 1 else 2 }
+        if (!up) { settings.forEach { rail.addView(it.row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(2f) }) }; return }
+        settings.chunked(3).forEach { three ->
+            rail.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                three.forEach { addView(it.row, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(2f) }) }
+            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(2f) })
+        }
+    }
+
+    /** Phone angle from the motion sensor -> extra turn for the picture and controls (Android itself only flips landscape 180°). */
+    private fun onTilt(o: Int) {
+        if (o == android.view.OrientationEventListener.ORIENTATION_UNKNOWN) return // lying flat: keep the current turn
+        val q = ((o + 45) / 90 % 4) * 90
+        val off = Math.abs(((o - q + 540) % 360) - 180)
+        if (off > 30) return // near a diagonal: wait until it clearly settles (stops flicker)
+        @Suppress("DEPRECATION")
+        val screen = windowManager.defaultDisplay.rotation * 90
+        var t = ((360 - q) % 360 - screen + 540) % 360 - 180 // -180..179; user confirmed the text direction this gives
+        if (t == -180 || t == 180) t = 0 // upside-down landscape: Android flips the screen itself
+        if (t != turn) { turn = t; log("turn $t (sensor $o, screen $screen)"); placeViews(rootView) }
+    }
 
     private fun pick(st: Setting) {
         picked = if (picked === st) null else st
@@ -331,6 +436,8 @@ class MainActivity : Activity() {
     private fun apply(st: Setting, target: Int) {
         val f = fuji ?: return
         st.busy = true
+        // show the tapped value at once (dimmed) so a slow link doesn't look like nothing happened
+        ui.post { st.valueView.text = st.fmt(target); st.valueView.alpha = 0.5f }
         cmd.execute {
             try {
                 releaseFocus(f)
@@ -357,7 +464,11 @@ class MainActivity : Activity() {
                 st.value = now
                 showSetting(st)
                 ui.post { if (picked === st && now != target) centreOn(st) }
-            } catch (e: Exception) { log("setting failed: $e") } finally { st.busy = false }
+            } catch (e: Exception) { log("setting failed: $e") } finally {
+                st.busy = false
+                ui.post { st.valueView.alpha = 1f }
+                showSetting(st) // the camera's real value, also when the change failed
+            }
         }
     }
 
@@ -404,11 +515,11 @@ class MainActivity : Activity() {
         aperturesRead = false
         val status = f.events(dump = true)
         settings.forEach { st ->
-            val d = f.desc(st.prop)
+            val d = if (st.prop == 0xD240) null else f.desc(st.prop) // read-only, and the camera answers its desc with nothing
             if (d != null) st.type = d.type
-            st.value = real(f, st, status)
+            st.value = if (st.prop == 0xD240 && status[0xD240] == null) f.getInt(0xD240).let { if (it == Int.MIN_VALUE) -1 else it } else real(f, st, status) // A mode: not in the list; direct read gives the bare auto flag
             st.list = when (st.prop) {
-                0x5007 -> listOf(st.value)
+                0x5007, 0xD240 -> listOf(st.value)
                 0xD02A -> listOf(if (st.value and 0x80000000.toInt() != 0) st.value else -1) + ISO_LIST
                 0x5010 -> EV_LIST
                 0x5005 -> WB.keys.toList()
@@ -432,13 +543,16 @@ class MainActivity : Activity() {
     }
 
     /** Tap on the picture: focus there (XApp's S1 lock on the tapped grid cell). Tap again to move it. */
-    private fun tapFocus(x: Float, y: Float) {
+    private var dragging = false
+
+    private fun tapFocus(x: Float, y: Float, send: Boolean) {
         val f = fuji ?: return
         val g = grid ?: return
         val d = img.drawable ?: return
         val r = android.graphics.RectF(0f, 0f, d.intrinsicWidth.toFloat(), d.intrinsicHeight.toFloat())
         img.imageMatrix.mapRect(r)
-        if (!r.contains(x, y)) return
+        if (!dragging) { if (!r.contains(x, y)) return; dragging = true } // a touch must start on the picture
+        if (send) dragging = false
         val cw = r.width() / g[2]; val ch = r.height() / g[3]
         val cx = ((x - r.left) / cw).toInt().coerceIn(0, g[2] - 1)
         val cy = ((y - r.top) / ch).toInt().coerceIn(0, g[3] - 1)
@@ -448,6 +562,7 @@ class MainActivity : Activity() {
         }
         (focusBox.background as GradientDrawable).setStroke(dp(2f), Color.WHITE)
         focusBox.visibility = View.VISIBLE
+        if (!send) return
         val param = (g[0] shl 24) or (g[1] shl 16) or ((cx + 1) shl 8) or (cy + 1)
         cmd.execute {
             runCatching {
@@ -461,9 +576,9 @@ class MainActivity : Activity() {
     }
 
     private fun demo() {
-        listOf(400, 0x80001900.toInt(), 333, 0x8020, 11).zip(settings).forEach { (v, st) ->
+        listOf(400, 0x80001900.toInt(), -1, 333, 0x8020, 11).zip(settings).forEach { (v, st) ->
             st.value = v
-            st.list = when (st.prop) { 0x5007 -> listOf(200, 250, 280, 320, 400, 450, 500); 0xD02A -> listOf(v) + ISO_LIST; 0x5010 -> EV_LIST; 0x5005 -> WB.keys.toList(); else -> FILMS.keys.toList() }
+            st.list = when (st.prop) { 0x5007 -> listOf(200, 250, 280, 320, 400, 450, 500); 0xD240 -> listOf(v); 0xD02A -> listOf(v) + ISO_LIST; 0x5010 -> EV_LIST; 0x5005 -> WB.keys.toList(); else -> FILMS.keys.toList() }
             aperturesRead = true
             showSetting(st)
         }
@@ -502,6 +617,7 @@ class MainActivity : Activity() {
     // ---- menu: the less used controls, behind the button above the shutter ----
 
     private lateinit var menu: LinearLayout
+    private lateinit var stopBtn: TextView
     private val timerRows = ArrayList<TextView>()
 
     private fun buildMenu() = LinearLayout(this).apply {
@@ -530,7 +646,7 @@ class MainActivity : Activity() {
             background = GradientDrawable().apply { cornerRadius = dp(10f).toFloat(); setColor(0xFF2C2C2E.toInt()) }
             setOnClickListener { if (updApk != null) downloadUpdate() else checkUpdate(false) }
         }, LinearLayout.LayoutParams(-1, dp(48f)).apply { bottomMargin = dp(8f) })
-        addView(TextView(context).apply {
+        addView(TextView(context).also { stopBtn = it }.apply {
             text = "Stop and free the camera"; textSize = 16f; gravity = Gravity.CENTER_VERTICAL
             setTextColor(0xFFFF453A.toInt()); setPadding(dp(12f), 0, dp(12f), 0)
             background = GradientDrawable().apply { cornerRadius = dp(10f).toFloat(); setColor(0xFF2C2C2E.toInt()) }
@@ -538,7 +654,7 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, dp(48f)))
         val pi = packageManager.getPackageInfo(packageName, 0)
         addView(TextView(context).apply {
-            text = "FlipX ${pi.versionName} (build ${pi.longVersionCode})"
+            text = "FlipX ${pi.versionName}"
             setTextColor(0xFF9A9A9A.toInt()); textSize = 12f; gravity = Gravity.CENTER; setPadding(0, dp(12f), 0, 0)
         })
     }
@@ -643,6 +759,7 @@ class MainActivity : Activity() {
     private fun toggleMenu() {
         menu.visibility = if (menu.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         if (menu.visibility == View.VISIBLE) { picked?.let { pick(it) }; menu.bringToFront() }
+        stopBtn.visibility = if (fuji != null) View.VISIBLE else View.GONE // nothing to stop when not connected
     }
 
     override fun onResume() {
@@ -651,6 +768,12 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
             View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        if (tilt.canDetectOrientation()) tilt.enable()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        tilt.disable()
     }
 
     // Start/stop, not resume/pause: Android's own pop-ups (Wi-Fi Connect, device picker, permissions) pause the app
@@ -998,6 +1121,7 @@ class MainActivity : Activity() {
                     "get" -> f.objectInfo(h(1))?.let { i -> val t = System.currentTimeMillis(); val d = f.download(h(1)); File(getExternalFilesDir(null), "g${a[1]}.jpg").writeBytes(d); log("dbg get ${a[1]}: ${d.size} bytes in ${System.currentTimeMillis() - t} ms") }
                     "snap" -> { snapName = a[1]; Thread.sleep(300) }
                     "wait" -> Thread.sleep(a[1].toLong())
+                    "orient" -> ui.post { forcedOrientation = a[1].toIntOrNull(); forcedOrientation?.let { onTilt(it) } } // orient 0 / 270 / off
                     else -> log("dbg ?: $line")
                 }
             }.onFailure { log("dbg $line failed: $it") }
@@ -1022,7 +1146,8 @@ class MainActivity : Activity() {
                 lastFrame = System.currentTimeMillis()
                 snapName?.let { n -> snapName = null; runCatching { File(getExternalFilesDir(null), "$n.jpg").writeBytes(jpeg) } }
                 if (f.shooting) return@frames // keep the last live frame up instead of the photo just taken
-                ui.post { if (fuji === f) img.setImageBitmap(bmp) }
+                val blur = Bitmap.createScaledBitmap(bmp, 16, 11, true) // tiny copy, stretched = soft blur for the background
+                ui.post { if (fuji === f) { img.setImageBitmap(bmp); ambient.setImageBitmap(blur) } }
             }
         } catch (e: Exception) {
             if (f.browsing) { log("live view paused for the gallery"); return }
@@ -1076,6 +1201,15 @@ class MainActivity : Activity() {
         }
     }
 }
+
+/** The camera meters exact times (1/59); show the nearest standard third-stop speed like the camera's own screen. */
+private val SPEEDS = listOf(4000, 3200, 2500, 2000, 1600, 1250, 1000, 800, 640, 500, 400, 320, 250, 200, 160, 125, 100, 80, 60, 50, 40, 30, 25, 20, 15, 13, 10, 8, 6, 5, 4).map { 1.0 / it } +
+    listOf(0.3, 0.4, 0.5, 0.6, 0.8, 1.0, 1.3, 1.6, 2.0, 2.5, 3.2, 4.0, 5.0, 6.5, 8.0, 10.0, 13.0, 15.0, 20.0, 25.0, 30.0)
+private fun shutterText(sec: Double): String {
+    val s = SPEEDS.minByOrNull { Math.abs(Math.log(it / sec)) }!!
+    return if (s < 0.3) "1/" + Math.round(1 / s) else trim(s) + " s"
+}
+private val shutterSelfCheck = check(shutterText(1 / 59.0) == "1/60" && shutterText(0.01) == "1/100" && shutterText(1.0) == "1 s") // runs when the file loads
 
 private fun trim(x: Double) = "%.1f".format(Locale.US, x).removeSuffix(".0")
 

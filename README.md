@@ -14,12 +14,15 @@
 
 Mount a phone in the camera's hot shoe, facing you. FlipX shows the camera's live view full screen, the right way round, with a big shutter button. No HDMI dongle or USB cable: it talks to the camera over Bluetooth and Wi-Fi, like Fujifilm's own app.
 
+<p align="center"><img src="docs/screenshots/live.jpg" alt="FlipX live view of a Christmas tree with the camera settings on the left and the shutter on the right" width="820"></p>
+<p align="center"><img src="docs/screenshots/film.jpg" alt="The film simulation picker open over the live view" width="400"></p>
+
 ## Features
 
-- **Live view, full screen.** Landscape, framed like the camera's own screen.
+- **Live view, full screen.** Landscape, framed like the camera's own screen. Turn the camera upright and the picture and controls turn with it.
 - **Shutter and self-timer.** Tap the shutter, or set a 3 s or 10 s timer in the menu.
-- **Tap to focus.** Tap the picture to focus there.
-- **Camera settings from the phone.** Aperture, ISO, exposure compensation, white balance and film simulation, each in a picker with full names.
+- **Tap or drag to focus.** Tap the picture, or drag the focus box; the camera focuses where you let go.
+- **Camera settings from the phone.** Aperture, ISO, exposure compensation, white balance and film simulation, each in a picker with full names. The shutter speed the camera picked is shown too.
 - **Your photos.** Open the photos on the camera's card right in the app.
 - **Remote shutter.** Volume keys or a Bluetooth selfie remote take the picture.
 - **Updates in the app.** The menu shows the version and checks GitHub for a new one.

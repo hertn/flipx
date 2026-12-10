@@ -95,6 +95,51 @@ header.hero{padding-top:40px}
 section.wrap{padding-top:56px;padding-bottom:56px}   /* .wrap's side padding would otherwise cancel the section spacing */
 @media (max-width:600px){section.wrap{padding-top:40px;padding-bottom:40px}}
 
+
+/* screenshots: one big picture, arrows, and a strip of thumbnails under it */
+.gal.wrap{padding-top:40px}
+.gal>*{max-width:960px;margin-left:auto;margin-right:auto}
+section.wrap{padding-top:56px;padding-bottom:56px}   /* .wrap's side padding would otherwise cancel the section spacing */
+@media (max-width:600px){section.wrap{padding-top:40px;padding-bottom:40px}.gal.wrap{padding-top:28px}}
+.gal-stage{position:relative;height:0;padding-top:62.5%;background:#0c0b0e;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden}   /* a 16:10 frame (padding trick: older Safari has no aspect-ratio) */
+.gal-stage img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;display:block}   /* the whole picture always fits, never cropped */
+.gal-btn{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;background:rgba(120,120,128,.24);color:#fff;font-size:28px;line-height:1;cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.gal-btn svg{width:22px;height:22px;display:block}
+.gal-btn:hover{background:rgba(120,120,128,.4)}
+.gal-btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gal-on{position:absolute;top:50%;transform:translateY(-50%);background:rgba(20,20,24,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}   /* arrows on the big picture */
+.gal-on:hover{background:rgba(40,40,46,.9)}
+.gal-on.gal-prev{left:12px}.gal-on.gal-next{right:12px}
+.gal-cap{margin:12px 0 0;color:rgba(235,235,245,.72);font-size:.95rem;text-align:center;min-height:1.5em}
+.gal-strip{display:flex;gap:10px;margin-top:14px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.gal-strip button:first-child{margin-left:auto}.gal-strip button:last-child{margin-right:auto}   /* centred, but scrolls from the start when it overflows */
+.gal-strip button{flex:0 0 auto;padding:0;border:2px solid transparent;border-radius:9px;background:none;cursor:pointer;opacity:.55;transition:opacity .15s,border-color .15s}
+.gal-strip button:hover{opacity:.85}
+.gal-strip button[aria-current="true"]{opacity:1;border-color:#fff}
+.gal-strip button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gal-strip img{display:block;height:56px;width:auto;border-radius:7px}
+@media (max-width:700px){.gal-strip img{height:44px}.gal-cap{font-size:.88rem}}
+@media (prefers-reduced-motion:reduce){.gal-strip button{transition:none}}
+.gal-stage img{cursor:zoom-in}
+dialog.gal-lb{border:0;padding:0;margin:0;background:transparent;max-width:none;max-height:none;width:100%;height:100%;color:#fff}
+dialog.gal-lb::backdrop{background:rgba(6,6,8,.95)}
+.gal-lb-in{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 72px 76px}
+.gal-lb-in img{display:block;max-width:100%;max-height:calc(100vh - 176px);width:auto;height:auto;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.gal-lb-cap{margin:12px 0 0;color:rgba(235,235,245,.75);font-size:.95rem;text-align:center}
+.gal-lb .gal-btn{position:fixed;top:50%;transform:translateY(-50%);width:48px;height:48px;background:rgba(40,40,46,.88)}
+.gal-lb .gal-btn:hover{background:rgba(70,70,78,.95)}
+.gal-lb .gal-prev{left:12px}.gal-lb .gal-next{right:12px}
+.gal-lb .gal-close{top:14px;right:14px;transform:none}
+#lbImg{cursor:zoom-in;touch-action:none;transform-origin:center;transition:transform .15s;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+#lbImg.zoomed{cursor:grab}#lbImg.drag{transition:none}#lbImg.zoomed.drag{cursor:grabbing}
+.gal-zoom{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(40,40,46,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.gal-zoom button{width:40px;height:40px;border:0;border-radius:50%;background:none;color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.gal-zoom button:hover{background:rgba(255,255,255,.14)}
+.gal-zoom button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.gal-zoom #lbFit{width:auto;padding:0 14px;border-radius:999px;font-size:.9rem;font-weight:600}
+.gal-zoom span{min-width:52px;text-align:center;font-size:.9rem;font-variant-numeric:tabular-nums;color:rgba(235,235,245,.85)}
+@media (prefers-reduced-motion:reduce){#lbImg{transition:none}}
+@media (max-width:700px){.gal-lb-in{padding:60px 8px 80px}.gal-lb .gal-prev,.gal-lb .gal-next{top:auto;bottom:16px;transform:none}}
 </style>
 </head>
 <body>
@@ -111,15 +156,42 @@ section.wrap{padding-top:56px;padding-bottom:56px}   /* .wrap's side padding wou
     </div>
     <p class="note">Free and open source (MIT), no ads. Android 9 or later. Tested with the X-T3.</p>
   </header>
+  <section class="wrap gal" id="gal" aria-label="Screenshots">
+    <div class="gal-stage">
+      <img id="galImg" src="screenshots/live.jpg" alt="FlipX showing the camera&#x27;s live view of a Christmas tree, with aperture, ISO, shutter, exposure, white balance and film simulation on the left and the shutter button on the right">
+      <button type="button" class="gal-btn gal-on gal-prev" id="galPrev" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="gal-btn gal-on gal-next" id="galNext" aria-label="Next screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <p class="gal-cap" id="galCap">Live view with the camera settings beside it and the shutter on the right  ·  1 of 2</p>
+    <div class="gal-strip">
+        <button type="button" data-src="screenshots/live.jpg" data-cap="Live view with the camera settings beside it and the shutter on the right" aria-label="Show: Live view with the camera settings beside it and the shutter on the right" aria-current="true"><img src="screenshots/live.jpg" alt="FlipX showing the camera&#x27;s live view of a Christmas tree, with aperture, ISO, shutter, exposure, white balance and film simulation on the left and the shutter button on the right" loading="lazy"></button>
+        <button type="button" data-src="screenshots/film.jpg" data-cap="Pick a film simulation, white balance or exposure from the phone" aria-label="Show: Pick a film simulation, white balance or exposure from the phone"><img src="screenshots/film.jpg" alt="The film simulation picker open over the live view, listing Provia, Velvia and Astia with short descriptions" loading="lazy"></button>
+    </div>
+    <dialog class="gal-lb" id="galLb" aria-label="Screenshot, full size">
+      <div class="gal-lb-in">
+        <img id="lbImg" src="" alt="" draggable="false">
+        <p class="gal-lb-cap" id="lbCap"></p>
+      </div>
+      <button type="button" class="gal-btn gal-prev" id="lbPrev" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="gal-btn gal-next" id="lbNext" aria-label="Next screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="gal-btn gal-close" id="lbClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="gal-zoom" role="group" aria-label="Zoom">
+        <button type="button" id="lbOut" aria-label="Zoom out">−</button>
+        <span id="lbZoom" aria-live="polite">100%</span>
+        <button type="button" id="lbIn" aria-label="Zoom in">+</button>
+        <button type="button" id="lbFit" aria-label="Fit to screen">Fit</button>
+      </div>
+    </dialog>
+  </section>
   <section class="wrap" aria-labelledby="features">
     <h2 id="features">Features</h2>
     <div class="feat">
-      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></div><h3>Live view, full screen</h3><p>The camera's live view fills the phone in landscape, framed like the camera's own screen, so you can see yourself while you shoot.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></div><h3>Live view, full screen</h3><p>The camera's live view fills the phone in landscape, framed like the camera's own screen. Turn the camera upright for a portrait and the picture and controls turn with it.</p></div>
       <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></div><h3>Shutter and self-timer</h3><p>A big shutter button, plus a 3 or 10 second self-timer. Volume keys and Bluetooth selfie remotes take the picture too.</p></div>
-      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="9" y="9" width="6" height="6"/></svg></div><h3>Tap to focus</h3><p>Tap the picture and the camera focuses there.</p></div>
-      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></div><h3>Settings from the phone</h3><p>Aperture, ISO, exposure compensation, white balance and film simulation, each in a picker with full names.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="9" y="9" width="6" height="6"/></svg></div><h3>Tap or drag to focus</h3><p>Tap the picture, or drag the focus box where you want it. The camera focuses where you let go.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></div><h3>Settings from the phone</h3><p>Aperture, ISO, exposure compensation, white balance and film simulation, each in a picker with full names. The shutter speed the camera picked is shown too.</p></div>
       <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div><h3>Your photos</h3><p>Open the photos on the camera's card right in the app.</p></div>
-      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div><h3>Updates in the app</h3><p>The menu shows the version and build, and installs new versions from GitHub.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div><h3>Updates in the app</h3><p>The menu shows the version and installs new versions from GitHub.</p></div>
     </div>
   </section>
   <section class="wrap" aria-labelledby="install">
@@ -139,5 +211,72 @@ section.wrap{padding-top:56px;padding-bottom:56px}   /* .wrap's side padding wou
 <footer class="wrap">
   Made by <a href="https://github.com/hertn" target="_blank" rel="noopener">hertn</a> with Claude. <a href="https://hertn.github.io/" target="_blank" rel="noopener">More projects</a>. Fujifilm is a trademark of FUJIFILM Corporation; FlipX is not affiliated with Fujifilm.
 </footer>
+<script>
+(() => {   // the screenshot gallery: arrows, the arrow keys, a swipe or a thumbnail change the big picture
+  const g = document.getElementById('gal'); if (!g) return;
+  const lb = document.getElementById('galLb'), lbImg = document.getElementById('lbImg'), lbCap = document.getElementById('lbCap');
+  const big = document.getElementById('galImg'), cap = document.getElementById('galCap'), th = [...g.querySelectorAll('.gal-strip button')]; let i = 0, resetZoom = () => {};
+  const show = n => {
+    i = (n + th.length) % th.length; const t = th[i], im = t.querySelector('img');
+    big.src = t.dataset.src; big.alt = im.alt; cap.textContent = t.dataset.cap + '  ·  ' + (i + 1) + ' of ' + th.length;
+    lbImg.src = big.src; lbImg.alt = big.alt; lbCap.textContent = cap.textContent; resetZoom();
+    th.forEach((b, k) => b.setAttribute('aria-current', String(k === i))); const sp = t.parentNode, a = t.getBoundingClientRect(), b = sp.getBoundingClientRect(); sp.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2;   // scroll only the strip sideways, never the page
+  };
+  th.forEach((b, k) => b.addEventListener('click', () => show(k)));
+  document.getElementById('galPrev').onclick = () => show(i - 1);
+  document.getElementById('galNext').onclick = () => show(i + 1);
+  // the big picture opens full size; the arrows, keys and swipes keep working there (Esc or a click outside closes)
+  if (lb.showModal) {
+    big.addEventListener('click', () => { lbImg.src = big.src; lbImg.alt = big.alt; lbCap.textContent = cap.textContent; lb.showModal(); });
+    document.getElementById('lbPrev').onclick = () => show(i - 1);
+    document.getElementById('lbNext').onclick = () => show(i + 1);
+    document.getElementById('lbClose').onclick = () => lb.close();
+    lb.addEventListener('click', e => { if (moved) { moved = false; return; } if (e.target === lb || e.target.classList.contains('gal-lb-in')) lb.close(); });
+    // zoom: − / + / Fit, the mouse wheel, a click (real size, again = fit), +/-/0 keys, pinch; drag moves a zoomed picture
+    let z = 1, tx = 0, ty = 0, moved = false, pinch = null; const ptr = new Map(), zl = document.getElementById('lbZoom');
+    const fit = () => lbImg.offsetWidth / (lbImg.naturalWidth || lbImg.offsetWidth || 1);   // fitted size / real size
+    const apply = () => {
+      const mx = Math.max(0, (lbImg.offsetWidth * z - innerWidth) / 2 + 24), my = Math.max(0, (lbImg.offsetHeight * z - innerHeight) / 2 + 24);
+      if (z <= 1) tx = ty = 0; else { tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty)); }
+      lbImg.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`; lbImg.classList.toggle('zoomed', z > 1);
+      zl.textContent = Math.round(z * fit() * 100) + '%';
+    };
+    const zoomAt = (z2, px = innerWidth / 2, py = innerHeight / 2) => {   // keep the point under the mouse/fingers still
+      z2 = Math.max(1, Math.min(Math.max(4, 3 / fit()), z2));
+      const r = lbImg.getBoundingClientRect(), cx = r.left + r.width / 2 - tx, cy = r.top + r.height / 2 - ty;
+      tx = px - cx - (z2 / z) * (px - cx - tx); ty = py - cy - (z2 / z) * (py - cy - ty); z = z2; apply();
+    };
+    resetZoom = () => { z = 1; tx = ty = 0; apply(); };
+    lbImg.addEventListener('load', apply);
+    document.getElementById('lbIn').onclick = () => zoomAt(z * 1.5);
+    document.getElementById('lbOut').onclick = () => zoomAt(z / 1.5);
+    document.getElementById('lbFit').onclick = () => resetZoom();
+    lb.addEventListener('wheel', e => { e.preventDefault(); zoomAt(z * Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY); }, { passive: false });
+    lb.addEventListener('keydown', e => { if (e.key === '+' || e.key === '=') zoomAt(z * 1.5); else if (e.key === '-') zoomAt(z / 1.5); else if (e.key === '0') resetZoom(); });
+    lb.addEventListener('pointerdown', e => { if (e.target !== lbImg) moved = false; });
+    lbImg.addEventListener('pointerdown', e => {
+      lbImg.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; lbImg.classList.add('drag');
+      if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z }; }
+    });
+    lbImg.addEventListener('pointermove', e => {
+      const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      if (Math.abs(dx) + Math.abs(dy) > 1) moved = true;
+      if (pinch && ptr.size === 2) { const [a, b] = [...ptr.values()]; zoomAt(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, (a.x + b.x) / 2, (a.y + b.y) / 2); }
+      else if (z > 1) { tx += dx; ty += dy; apply(); }
+    });
+    const up = e => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; if (!ptr.size) lbImg.classList.remove('drag'); };
+    lbImg.addEventListener('pointerup', up); lbImg.addEventListener('pointercancel', up);
+    lbImg.addEventListener('click', e => { if (moved) return; if (z > 1) resetZoom(); else zoomAt(Math.max(2, 1 / fit()), e.clientX, e.clientY); });
+    addEventListener('resize', () => { if (lb.open) apply(); });
+    let x1 = null, multi = false;   // a one-finger swipe flips, but only when not zoomed
+    lb.addEventListener('touchstart', e => { if (e.touches.length > 1) multi = true; else x1 = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener('touchend', e => { if (e.touches.length) return; const m = multi; multi = false; if (x1 === null || m || z > 1) { x1 = null; return; } const dx = e.changedTouches[0].clientX - x1; if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1)); x1 = null; });
+  } else big.style.cursor = 'default';
+  g.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { show(i + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { show(i - 1); e.preventDefault(); } });
+  let x0 = null; const st = g.querySelector('.gal-stage');
+  st.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  st.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1)); x0 = null; });
+})();
+</script>
 </body>
 </html>
