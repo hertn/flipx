@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 - 2026-12-25
+
+- When connecting fails, FlipX tries again by itself, up to 4 times, before asking you to tap.
+- Connects as soon as you turn Bluetooth on.
+- Android asks to join the camera's Wi-Fi less often after a failed try.
+- A connection that is closing can no longer cut off the new one.
+
 ## 1.1.0 - 2026-12-10
 
 - Turn the camera upright for a portrait: the picture turns the right way and the settings and buttons turn with it (settings on top, buttons at the bottom).

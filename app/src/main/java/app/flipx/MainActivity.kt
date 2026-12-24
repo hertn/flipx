@@ -2,6 +2,7 @@ package app.flipx
 
 import android.Manifest
 import android.app.Activity
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanFilter
@@ -9,7 +10,10 @@ import android.bluetooth.le.ScanResult
 import android.companion.AssociationRequest
 import android.companion.BluetoothLeDeviceFilter
 import android.companion.CompanionDeviceManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.IntentSender
 import android.content.pm.PackageManager
 import android.net.Network
@@ -38,6 +42,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -45,6 +50,7 @@ import java.util.concurrent.TimeUnit
 class MainActivity : Activity() {
     companion object {
         private const val PAIR_REQUEST = 7
+        private const val MAX_ATTEMPTS = 4
         private const val CLIENT_NAME = "FlipX"
         private const val PAIR_TEXT = "Pair with your camera\n\n1. On the camera, open the Bluetooth settings and choose Pairing Registration.\n" +
             "2. Tap here and pick the camera.\n\nIf Fujifilm's app is connected to the camera, on this phone or another one, close it first."
@@ -56,7 +62,7 @@ class MainActivity : Activity() {
     else listOf(Manifest.permission.ACCESS_FINE_LOCATION)
     private var askedPerms = false
     @Volatile private var wifiWait: LinkedBlockingQueue<Any>? = null
-    private var session = 0
+    @Volatile private var session = 0
     private var wifiCb: ConnectivityManager.NetworkCallback? = null
     private val cm by lazy { getSystemService(ConnectivityManager::class.java) }
     private val ble by lazy { Ble(this, ::log) }
@@ -776,16 +782,25 @@ class MainActivity : Activity() {
         tilt.disable()
     }
 
+    /** Connects as soon as Bluetooth is switched on. */
+    private val btOn = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (i.getIntExtra(BluetoothAdapter.EXTRA_STATE, 0) == BluetoothAdapter.STATE_ON) connect()
+        }
+    }
+
     // Start/stop, not resume/pause: Android's own pop-ups (Wi-Fi Connect, device picker, permissions) pause the app
     override fun onStart() {
         super.onStart()
         claimMediaButtons()
+        registerReceiver(btOn, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
         if (intent.getBooleanExtra("demo", false)) { demo(); return } // layout check without a camera: adb ... --ez demo true
         connect()
     }
 
     override fun onStop() {
         super.onStop()
+        unregisterReceiver(btOn)
         media?.release(); media = null
         disconnect()
     }
@@ -806,17 +821,18 @@ class MainActivity : Activity() {
         wifiWait = null
         val f = fuji
         fuji = null
+        val closeBle = ble.release()
         focusLocked = false; grid = null
         img.setImageDrawable(null); info.text = "" // black screen once disconnected
         // say goodbye to the camera first, then drop its Wi-Fi (the other order cut the goodbye off); not on the UI thread
-        Thread { f?.close(); ble.close(); cb?.let { runCatching { cm.unregisterNetworkCallback(it) } } }.start()
+        Thread { f?.close(); closeBle(); cb?.let { runCatching { cm.unregisterNetworkCallback(it) } } }.start()
     }
 
     private fun hasPerms() = perms.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
     private fun paired() = prefs.getString("mac", null) != null && prefs.getString("token", null) != null
 
-    private fun connect() {
+    private fun connect(attempt: Int = 1) {
         disconnect()
         if (!hasPerms()) {
             val missing = perms.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
@@ -830,7 +846,7 @@ class MainActivity : Activity() {
             return
         }
         if (!paired()) { showStatus(PAIR_TEXT); return }
-        start(bt.getRemoteDevice(prefs.getString("mac", null)), unhex(prefs.getString("token", null)!!), fresh = false)
+        start(bt.getRemoteDevice(prefs.getString("mac", null)), unhex(prefs.getString("token", null)!!), fresh = false, attempt)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -871,21 +887,24 @@ class MainActivity : Activity() {
     }
 
     /** Bluetooth wake-up, Wi-Fi start, Wi-Fi join, then the live view session. */
-    private fun start(dev: BluetoothDevice, token: ByteArray, fresh: Boolean) {
+    private fun start(dev: BluetoothDevice, token: ByteArray, fresh: Boolean, attempt: Int = 1) {
         lastFrame = 0
         val my = session
-        log("--- start ${dev.address} fresh=$fresh")
+        log("--- start ${dev.address} fresh=$fresh attempt=$attempt")
         showStatus(if (fresh) "Pairing with the camera…\n\nAccept on the camera or phone if asked." else "Waking the camera over Bluetooth…")
         cmd.execute {
+            if (my != session) return@execute
+            var saved = !fresh
             try {
                 ble.connect(dev, token, CLIENT_NAME, fresh)
                 if (fresh) prefs.edit().putString("mac", dev.address).putString("token", hex(token)).apply()
-                if (my != session) return@execute
+                saved = true
+                if (my != session) { ble.close(); return@execute }
                 showStatus("Starting the camera's Wi-Fi…")
                 ble.startWifi()
                 if (my != session) return@execute
                 showStatus("Joining the camera's Wi-Fi…\n\nTap Connect if the phone asks.")
-                val net = joinWifi(ble.wifiSsid, ble.wifiPassword)
+                val net = joinWifi(ble.wifiSsid, ble.wifiPassword, attempt)
                 if (my != session) return@execute
                 val f = Fuji(net, ::log)
                 f.onPostview = ::saveShot
@@ -901,15 +920,22 @@ class MainActivity : Activity() {
                 log("start failed: $e")
                 if (my == session) {
                     val msg = e.message ?: e.javaClass.simpleName
-                    showStatus("Couldn't connect: $msg\n\nTap to try again. Hold to pair again.")
-                    ui.post { if (my == session) disconnect() }
+                    val again = saved && attempt < MAX_ATTEMPTS && e !is CancellationException
+                    showStatus(if (again) "Trying again…" else "Couldn't connect: $msg\n\nTap to try again. Hold to pair again.")
+                    ui.post {
+                        if (my != session) return@post
+                        disconnect()
+                        val idle = session
+                        // from the top, so the camera restarts its Wi-Fi too; the pause lets the old link close
+                        if (again) ui.postDelayed({ if (idle == session) connect(attempt + 1) }, 1500)
+                    }
                 }
             }
         }
     }
 
     /** Joins the camera's own Wi-Fi network (Android may show a Connect prompt). Blocks. */
-    private fun joinWifi(ssid: String, password: String): Network {
+    private fun joinWifi(ssid: String, password: String, attempt: Int): Network {
         if (ssid.isEmpty()) error("the camera didn't send its Wi-Fi name")
         log("joining Wi-Fi \"$ssid\"")
         // Android only asks "connect to this device?" once per exact SSID + BSSID; without the BSSID it asks every time
@@ -926,16 +952,16 @@ class MainActivity : Activity() {
             override fun onUnavailable() { result.offer(false) }
         }
         wifiCb = cb
+        val asked = System.currentTimeMillis()
         cm.requestNetwork(req, cb, 60_000)
         val net = result.poll(if (bssid != null) 30 else 70, TimeUnit.SECONDS) as? Network
-        if (net == null && bssid != null) {
-            // seen after a camera restart: Android tried the camera's old channel and was rejected. Forget it, ask normally.
-            log("join with saved BSSID failed; trying without it")
-            runCatching { cm.unregisterNetworkCallback(cb) }
-            prefs.edit().remove("bssid_$ssid").apply()
-            return joinWifi(ssid, password)
+        if (net == null) {
+            // Joined but no address from the camera looks the same here, so keep the BSSID for one more try (without it Android
+            // asks again). Then forget it: after a camera restart Android can be stuck on the camera's old channel.
+            if (bssid != null && attempt > 1 && wifiCb === cb) prefs.edit().remove("bssid_$ssid").apply()
+            if (bssid == null && System.currentTimeMillis() - asked < 55_000) throw CancellationException("the phone didn't join the camera's Wi-Fi")
+            error("couldn't join the camera's Wi-Fi")
         }
-        net ?: error("couldn't join the camera's Wi-Fi")
         if (bssid == null) {
             val seen = (cm.getNetworkCapabilities(net)?.transportInfo as? android.net.wifi.WifiInfo)?.bssid
                 ?: (applicationContext.getSystemService(WIFI_SERVICE) as android.net.wifi.WifiManager).connectionInfo?.bssid

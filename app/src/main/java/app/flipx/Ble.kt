@@ -63,7 +63,7 @@ class Ble(private val ctx: Context, private val log: (String) -> Unit) : Bluetoo
 
     private class Done(val status: Int, val value: ByteArray? = null)
     private val results = LinkedBlockingQueue<Done>()
-    private var gatt: BluetoothGatt? = null
+    @Volatile private var gatt: BluetoothGatt? = null
     @Volatile var connected = false; private set
     @Volatile private var apState = -1
     @Volatile private var timeAsked = false
@@ -71,6 +71,7 @@ class Ble(private val ctx: Context, private val log: (String) -> Unit) : Bluetoo
     var wifiPassword = ""; private set
 
     override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+        if (gatt != null && g !== gatt) return // late news about a link already replaced
         connected = newState == BluetoothProfile.STATE_CONNECTED
         if (!connected) log("bluetooth disconnected (status $status)")
         results.put(Done(if (connected) 0 else -1))
@@ -227,9 +228,13 @@ class Ble(private val ctx: Context, private val log: (String) -> Unit) : Bluetoo
         return press && release
     }
 
-    fun close() {
-        gatt?.let { runCatching { it.disconnect(); it.close() } }
+    /** Lets go of the current link and returns how to close it, so a slow goodbye can't close the next link. */
+    fun release(): () -> Unit {
+        val g = gatt
         gatt = null
         connected = false
+        return { g?.let { runCatching { it.disconnect(); it.close() } } }
     }
+
+    fun close() = release()()
 }
